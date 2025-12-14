@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>프로 타일 견적 & 마진 역산기</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 20px; background-color: #f4f7f6; color: #333; }
+        .container { max-width: 600px; margin: auto; background-color: #fff; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1); }
+        h1 { color: #007bff; text-align: center; margin-bottom: 30px; }
+        label { display: block; margin-bottom: 8px; font-weight: bold; color: #555; }
+        input[type="number"], select { width: 100%; padding: 12px; margin-bottom: 20px; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; font-size: 16px; }
+        button { width: 100%; padding: 15px; background-color: #28a745; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 18px; font-weight: bold; transition: background-color 0.3s; margin-top: 10px; }
+        button:hover { background-color: #218838; }
+        #share-button { background-color: #007bff; }
+        #share-button:hover { background-color: #0056b3; }
+        .summary-box { background-color: #e9ecef; padding: 20px; border-radius: 8px; margin-top: 25px; border-left: 5px solid #007bff; }
+        .summary-box h2 { color: #007bff; margin-top: 0; border-bottom: 2px solid #007bff; padding-bottom: 10px; margin-bottom: 15px; }
+        .summary-box p { font-size: 1.1em; margin: 5px 0; }
+        .summary-box strong { color: #dc3545; }
+        .paid-section { margin-top: 20px; padding: 20px; border: 2px dashed #ffc107; border-radius: 8px; background-color: #fff3cd; text-align: center; }
+        .paid-section h3 { color: #856404; margin-top: 0; }
+        .paid-section p { color: #856404; }
+        .hidden { display: none; }
+
+        /* 탭 메뉴 스타일 */
+        .tab-container { display: flex; justify-content: space-around; margin-bottom: 20px; border-bottom: 1px solid #ccc; }
+        .tab-button { padding: 10px 15px; cursor: pointer; border: none; background: none; font-size: 16px; font-weight: bold; color: #555; transition: color 0.3s, border-bottom 0.3s; }
+        .tab-button.active { color: #007bff; border-bottom: 3px solid #007bff; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>프로 타일 견적 & 마진 역산기</h1>
+
+    <div class="tab-container">
+        <button class="tab-button active" onclick="openTab('calculator')">무료: 물량 계산</button>
+        <button class="tab-button" onclick="openTab('pro')">유료: 마진 역산 전략</button>
+    </div>
+
+    <div id="calculator" class="tab-content">
+        <label for="area">시공 면적 (제곱미터, m²):</label>
+        <input type="number" id="area" placeholder="예: 30" value="30">
+
+        <label for="tile-size">타일 사이즈 (mm):</label>
+        <select id="tile-size">
+            <option value="600">600mm x 600mm</option>
+            <option value="300">300mm x 300mm</option>
+            <option value="800">800mm x 800mm</option>
+            <option value="1200">1200mm x 600mm</option>
+        </select>
+
+        <label for="tile-cost">타일 장당 원가 (원):</label>
+        <input type="number" id="tile-cost" placeholder="예: 5000" value="5000">
+
+        <button onclick="calculateMaterials()">물량 및 원가 계산</button>
+        
+        <div id="material-summary" class="summary-box hidden">
+            <h2>🧱 물량 및 재료비 결과</h2>
+            <p>총 필요 타일 수 (로스 10% 포함): <strong id="tile-quantity">0</strong> 장</p>
+            <p>총 타일 재료 원가: <strong id="material-cost-total">0</strong> 원</p>
+        </div>
+    </div>
+
+    <div id="pro" class="tab-content hidden">
+        <label for="target-price">최종 목표 견적 금액 (원):</label>
+        <input type="number" id="target-price" placeholder="예: 5000000" value="5000000">
+
+        <label for="target-profit">목표 최소 마진율 (%):</label>
+        <input type="number" id="target-profit" placeholder="예: 30" value="30">
+
+        <button onclick="calculateMargin()">마진 역산 전략 실행</button>
+
+        <div id="summary-section" class="summary-box hidden">
+            <h2>📊 최종 견적 & 마진 분석</h2>
+            <p>고객 제시 최종 견적 금액: <strong id="total-amount">0</strong> 원</p>
+
+            <div id="paid-features" class="hidden">
+                <hr>
+                <p>✅ 확보된 최소 마진 (이익): <strong id="guaranteed-profit">0</strong> 원</p>
+                <p>✅ 총 프로젝트 원가 (역산): <strong id="total-prime-cost">0</strong> 원</p>
+                
+                <h3>🔥 전략적 원가 배분 (45:35:20)</h3>
+                <p>🧱 자재 원가 (45%): <strong id="allocated-material">0</strong> 원</p>
+                <p>👷 인건비 (35%): <strong id="allocated-labor">0</strong> 원</p>
+                <p>💼 프로젝트 관리/운영비 (20%): <strong id="allocated-overhead">0</strong> 원</p>
+            </div>
+            
+            <button id="subscribe-button">💰 유료 구독하고 전략 분석 보기</button>
+        </div>
+
+        <button id="share-button" onclick="shareSummaryAsPNG()">
+            📄 견적서 공유하기 (PNG)
+        </button>
+    </div>
+</div>
+
+<script>
+    // **********************************************
+    // 💡 개발자 테스트 모드 변수
+    // 'true'로 바꾸면 유료 기능이 해제되어 테스트 가능
+    const isSubscribed = false; 
+    // **********************************************
+
+    // 탭 전환 함수
+    function openTab(tabName) {
+        const contents = document.getElementsByClassName('tab-content');
+        for (let i = 0; i < contents.length; i++) {
+            contents[i].classList.add('hidden');
+        }
+
+        const buttons = document.getElementsByClassName('tab-button');
+        for (let i = 0; i < buttons.length; i++) {
+            buttons[i].classList.remove('active');
+            if (buttons[i].textContent.includes(tabName === 'calculator' ? '물량' : '마진')) {
+                buttons[i].classList.add('active');
+            }
+        }
+
+        document.getElementById(tabName).classList.remove('hidden');
+    }
+
+    // 1. 무료: 물량 계산 및 재료비 산출
+    function calculateMaterials() {
+        const area = parseFloat(document.getElementById('area').value) || 0;
+        const tileSizeMM = parseInt(document.getElementById('tile-size').value) || 600;
+        const tileCost = parseFloat(document.getElementById('tile-cost').value) || 0;
+        
+        // 타일 사이즈를 미터로 변환 (예: 600mm = 0.6m)
+        const tileSizeM = tileSizeMM / 1000;
+        // 타일 한 장의 면적 (m²)
+        const tileArea = tileSizeM * tileSizeM;
+
+        // 면적당 필요한 순수 타일 수
+        const requiredTiles = area / tileArea;
+        
+        // 로스율(손실분) 10% 적용 (업계 표준 최소값)
+        const lossRate = 1.10; 
+        const totalTiles = Math.ceil(requiredTiles * lossRate); // 올림 처리
+
+        const totalMaterialCost = totalTiles * tileCost;
+
+        document.getElementById('tile-quantity').textContent = totalTiles.toLocaleString();
+        document.getElementById('material-cost-total').textContent = totalMaterialCost.toLocaleString() + '원';
+        
+        document.getElementById('material-summary').classList.remove('hidden');
+    }
+
+    // 2. 유료: 마진 역산 전략 실행
+    function calculateMargin() {
+        const targetPrice = parseFloat(document.getElementById('target-price').value) || 0;
+        const targetProfitRate = (parseFloat(document.getElementById('target-profit').value) || 30) / 100; // 30% -> 0.3
+
+        // 마진 역산: 총액에서 목표 이익을 제외한 총 원가 계산
+        const guaranteedProfit = targetPrice * targetProfitRate;
+        const totalPrimeCost = targetPrice - guaranteedProfit;
+
+        // 전략적 원가 배분 (45:35:20)
+        const materialAllocation = totalPrimeCost * 0.45; // 자재 45%
+        const laborAllocation = totalPrimeCost * 0.35;    // 인건비 35%
+        const overheadAllocation = totalPrimeCost * 0.20; // 관리비 20%
+        
+        // 결과 업데이트 (무료 및 유료 공통)
+        document.getElementById('total-amount').textContent = targetPrice.toLocaleString() + '원';
+        
+        // 유료 기능 결과 업데이트
+        document.getElementById('guaranteed-profit').textContent = Math.round(guaranteedProfit).toLocaleString() + '원';
+        document.getElementById('total-prime-cost').textContent = Math.round(totalPrimeCost).toLocaleString() + '원';
+        document.getElementById('allocated-material').textContent = Math.round(materialAllocation).toLocaleString() + '원';
+        document.getElementById('allocated-labor').textContent = Math.round(laborAllocation).toLocaleString() + '원';
+        document.getElementById('allocated-overhead').textContent = Math.round(overheadAllocation).toLocaleString() + '원';
+
+        document.getElementById('summary-section').classList.remove('hidden');
+        
+        // 유료 기능 잠금/해제 확인 및 표시
+        checkSubscription();
+    }
+
+    // 유료 구독 상태에 따른 UI 변경
+    function checkSubscription() {
+        const paidFeatures = document.getElementById('paid-features');
+        const subscribeButton = document.getElementById('subscribe-button');
+
+        if (isSubscribed) {
+            paidFeatures.classList.remove('hidden');
+            subscribeButton.classList.add('hidden');
+        } else {
+            paidFeatures.classList.add('hidden');
+            subscribeButton.classList.remove('hidden');
+        }
+    }
+
+    // 3. 견적서 PNG 공유 기능
+    function shareSummaryAsPNG() {
+        const contactName = "타일 시공 전문가"; 
+        const totalAmount = document.getElementById('total-amount').textContent;
+        const tileQuantityElement = document.getElementById('tile-quantity');
+        
+        // 타일 물량 계산이 먼저 실행되지 않았을 경우를 대비
+        const tileQuantity = tileQuantityElement.classList.contains('hidden') ? '계산 필요' : tileQuantityElement.textContent;
+
+        let shareText = `[프로젝트 견적서 - ${contactName}]\n\n`;
+        shareText += `========================\n`;
+        shareText += `✅ 최종 견적 금액: ${totalAmount}\n`;
+        shareText += `🧱 예상 타일 소요량 (로스 포함): ${tileQuantity}\n`;
+        
+        // 유료 기능 내용 추가 (잠금 해제된 경우)
+        if (isSubscribed) {
+            shareText += `------------------------\n`;
+            shareText += `💰 확보된 최소 마진: ${document.getElementById('guaranteed-profit').textContent}\n`;
+            shareText += `⚙️ 전략적 원가 배분 (45:35:20)\n`;
+            shareText += `   - 자재비: ${document.getElementById('allocated-material').textContent}\n`;
+            shareText += `   - 인건비: ${document.getElementById('allocated-labor').textContent}\n`;
+            shareText += `   - 관리비: ${document.getElementById('allocated-overhead').textContent}\n`;
+        } else {
+            shareText += `------------------------\n`;
+            shareText += `* 전략적 마진 분석은 유료 구독 후 확인 가능합니다.\n`;
+        }
+        
+        shareText += `========================\n`;
+        shareText += `* 이 견적은 '프로타일견적기'의 마진 역산 전략으로 산출되었습니다.`;
+
+        // 웹 공유 API를 사용하여 텍스트 공유
+        if (navigator.share) {
+            navigator.share({
+                title: '타일 시공 전문가 견적서',
+                text: shareText,
+            })
+            .then(() => console.log('공유 성공'))
+            .catch((error) => console.error('공유 실패:', error));
+        } else {
+            // 모바일 앱 환경이 아닐 경우 클립보드 복사
+            navigator.clipboard.writeText(shareText)
+                .then(() => alert('모바일 환경에서 공유 버튼을 누르면 PNG 이미지로 변환 및 공유가 가능합니다. 지금은 텍스트가 복사되었습니다.'))
+                .catch(() => alert('클립보드 복사 실패'));
+        }
+    }
+    
+    // 앱 로드 시 초기 상태 확인
+    window.onload = function() {
+        checkSubscription();
+    };
+</script>
+
+</body>
+</html>
